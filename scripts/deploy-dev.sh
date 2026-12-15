@@ -106,9 +106,24 @@ helm upgrade --install argocd argo/argo-cd \
   -f "$REPO_ROOT/helm-releases/argocd/values.yaml" \
   -n argocd --create-namespace --wait --timeout 5m
 
-# Apply ArgoCD AppProject, repo credentials, and ApplicationSet
-echo "  Applying ArgoCD ApplicationSet and repo credentials..."
-kubectl apply -f "$REPO_ROOT/k8s/argocd/"
+# Apply ArgoCD AppProject and ApplicationSet
+echo "  Applying ArgoCD AppProject and ApplicationSet..."
+kubectl apply -f "$REPO_ROOT/k8s/argocd/app-project.yaml"
+kubectl apply -f "$REPO_ROOT/k8s/argocd/applicationset.yaml"
+
+# Populate ArgoCD repo credentials from ARGOCD_GITHUB_TOKEN or AWS SSM without
+# overwriting an existing secret with placeholder values on reruns.
+if ! kubectl get secret workshop-iac-repo-creds -n argocd >/dev/null 2>&1; then
+  ARGOCD_TOKEN="${ARGOCD_GITHUB_TOKEN:-$(aws ssm get-parameter --name /workshop/argocd/github-token --with-decryption --region "$REGION" --query Parameter.Value --output text 2>/dev/null || true)}"
+  if [ -n "$ARGOCD_TOKEN" ]; then
+    echo "  Applying ArgoCD repo credentials..."
+    kubectl apply -f "$REPO_ROOT/k8s/argocd/repo-creds.yaml"
+    kubectl -n argocd patch secret workshop-iac-repo-creds --type merge \
+      -p "{\"stringData\":{\"password\":\"${ARGOCD_TOKEN}\"}}"
+  else
+    echo "  (skipping repo-creds secret: set ARGOCD_GITHUB_TOKEN or SSM /workshop/argocd/github-token for private repos)"
+  fi
+fi
 
 echo "  ✓ All Helm releases installed"
 
