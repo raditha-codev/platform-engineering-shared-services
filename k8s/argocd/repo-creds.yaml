@@ -1,0 +1,23 @@
+# ArgoCD repository credential template for workshop app IaC GitHub repos.
+# Matches any repository URL prefixed with https://github.com/Cognition-Partner-Workshops.
+#
+# Do NOT commit real credentials. Before deploying to a real cluster, populate
+# `password` from AWS SSM Parameter Store (e.g., /workshop/argocd/github-token)
+# or sync this Secret via External Secrets Operator:
+#
+#   GITHUB_TOKEN=$(aws ssm get-parameter --name /workshop/argocd/github-token --with-decryption --query Parameter.Value --output text)
+#   kubectl -n argocd patch secret workshop-iac-repo-creds --type merge \
+#     -p "{\"stringData\":{\"password\":\"${GITHUB_TOKEN}\"}}"
+apiVersion: v1
+kind: Secret
+metadata:
+  name: workshop-iac-repo-creds
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repo-creds
+type: Opaque
+stringData:
+  type: git
+  url: https://github.com/Cognition-Partner-Workshops
+  username: x-access-token
+  password: ssm:///workshop/argocd/github-token

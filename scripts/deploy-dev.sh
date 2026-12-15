@@ -106,6 +106,36 @@ helm upgrade --install argocd argo/argo-cd \
   -f "$REPO_ROOT/helm-releases/argocd/values.yaml" \
   -n argocd --create-namespace --wait --timeout 5m
 
+# Apply ArgoCD AppProject and ApplicationSet
+echo "  Applying ArgoCD AppProject and ApplicationSet..."
+kubectl apply -f "$REPO_ROOT/k8s/argocd/app-project.yaml"
+kubectl apply -f "$REPO_ROOT/k8s/argocd/applicationset.yaml"
+
+# Populate or refresh ArgoCD repo credentials from ARGOCD_GITHUB_TOKEN or AWS SSM
+# via stdin so the token is never exposed in process arguments and reruns without
+# a token do not overwrite an existing secret with placeholder values.
+ARGOCD_TOKEN="${ARGOCD_GITHUB_TOKEN:-$(aws ssm get-parameter --name /workshop/argocd/github-token --with-decryption --region "$REGION" --query Parameter.Value --output text 2>/dev/null || true)}"
+if [ -n "$ARGOCD_TOKEN" ]; then
+  echo "  Applying ArgoCD repo credentials..."
+  kubectl apply -f - <<EOF
+apiVersion: v1
+kind: Secret
+metadata:
+  name: workshop-iac-repo-creds
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repo-creds
+type: Opaque
+stringData:
+  type: git
+  url: https://github.com/Cognition-Partner-Workshops
+  username: x-access-token
+  password: "${ARGOCD_TOKEN}"
+EOF
+else
+  echo "  (skipping repo-creds secret: set ARGOCD_GITHUB_TOKEN or SSM /workshop/argocd/github-token for private repos)"
+fi
+
 echo "  ✓ All Helm releases installed"
 
 ################################################################################

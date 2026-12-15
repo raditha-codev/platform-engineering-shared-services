@@ -1,0 +1,45 @@
+# Automatically discovers Helm charts committed under `charts/*` or `helm/*` in
+# the workshop app IaC repo and generates an ArgoCD Application per service.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: workshop-apps
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Cognition-Partner-Workshops/app_dotnet-angular-monolith-iac.git
+        revision: main
+        directories:
+          - path: charts/*
+          - path: helm/*
+  template:
+    metadata:
+      name: '{{.path.basename}}'
+      namespace: argocd
+      labels:
+        app.kubernetes.io/managed-by: argocd-applicationset
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: workshop-apps
+      source:
+        repoURL: https://github.com/Cognition-Partner-Workshops/app_dotnet-angular-monolith-iac.git
+        targetRevision: main
+        path: '{{.path.path}}'
+        helm:
+          ignoreMissingValueFiles: true
+          valueFiles:
+            - values-dev.yaml
+            - ../../environments/dev/values.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: decomposition-dev
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=false

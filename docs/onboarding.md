@@ -161,36 +161,24 @@ helm upgrade --install my-service charts/my-service \
 
 ### 6. Deploy with ArgoCD (GitOps)
 
-Create an ArgoCD `Application` manifest in your IaC repo:
+ArgoCD application registration is automated by the platform `ApplicationSet` (`k8s/argocd/applicationset.yaml`). You do **not** need to write an `Application` manifest or run `kubectl apply`.
 
-```yaml
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: my-service
-  namespace: argocd
-spec:
-  project: default
-  source:
-    repoURL: https://github.com/Cognition-Partner-Workshops/app_dotnet-angular-monolith-iac
-    targetRevision: main
-    path: charts/my-service
-    helm:
-      valueFiles:
-        - ../../environments/dev/values.yaml
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: decomposition-dev
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
+Commit your Helm chart to the IaC repo (`app_dotnet-angular-monolith-iac`) using the required directory layout:
+
+```text
+app_dotnet-angular-monolith-iac/
+├── charts/                      # (or helm/) Each subdirectory becomes an ArgoCD Application
+│   └── my-service/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       ├── values-dev.yaml      # Optional per-chart dev overrides (loaded if present)
+│       └── templates/
+└── environments/
+    └── dev/
+        └── values.yaml          # Optional shared dev overrides (loaded if present)
 ```
 
-Apply it:
-```bash
-kubectl apply -f argocd/my-service.yaml
-```
+Once pushed to `main`, ArgoCD detects `charts/my-service` (or `helm/my-service`) automatically and generates an `Application` named `my-service` in the `workshop-apps` project targeting `decomposition-dev` with automated sync (`prune: true`, `selfHeal: true`).
 
 ### 7. Verify
 

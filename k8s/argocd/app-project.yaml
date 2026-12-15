@@ -1,0 +1,22 @@
+# Restricts application team deployments to approved GitHub IaC repos and
+# platform-provisioned namespaces.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workshop-apps
+  namespace: argocd
+spec:
+  description: Workshop application team workloads
+  sourceRepos:
+    - https://github.com/Cognition-Partner-Workshops/*
+  destinations:
+    - namespace: decomposition-dev
+      server: https://kubernetes.default.svc
+    - namespace: decomposition-staging
+      server: https://kubernetes.default.svc
+    - namespace: decomposition-prod
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
