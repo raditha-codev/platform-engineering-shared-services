@@ -106,6 +106,10 @@ helm upgrade --install argocd argo/argo-cd \
   -f "$REPO_ROOT/helm-releases/argocd/values.yaml" \
   -n argocd --create-namespace --wait --timeout 5m
 
+# Apply ArgoCD AppProject, repo credentials, and ApplicationSet
+echo "  Applying ArgoCD ApplicationSet and repo credentials..."
+kubectl apply -f "$REPO_ROOT/k8s/argocd/"
+
 echo "  ✓ All Helm releases installed"
 
 ################################################################################

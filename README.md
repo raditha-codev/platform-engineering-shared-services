@@ -48,6 +48,7 @@ helm-releases/
 ├── external-dns/            # ExternalDNS for Route 53
 └── argocd/                  # Argo CD for GitOps deployments
 k8s/
+├── argocd/                  # ArgoCD AppProject, repo-creds template, and ApplicationSet
 ├── network-policies/        # Default-deny + allow templates per namespace
 └── resource-quotas/         # Standard resource quota templates
 scripts/
@@ -117,7 +118,7 @@ See [`docs/onboarding.md`](docs/onboarding.md) for detailed instructions.
 | EKS cluster, VPC, shared services | Platform team | This repo (`platform-engineering-shared-services`) |
 | App Helm charts, Dockerfiles, CI/CD | App team | `app_dotnet-angular-monolith-iac` (or similar) |
 | ECR repositories | Platform team | This repo (CDK EcrRepositories construct) |
-| ArgoCD Application manifests | App team | App IaC repo (references platform ArgoCD) |
+| ArgoCD ApplicationSet & AppProject | Platform team | This repo (`k8s/argocd/`, auto-discovers charts in app IaC repo) |
 | Namespace creation + quotas | Platform team | This repo (CDK K8sNamespaces construct) |
 | Network policies (base) | Platform team | This repo (`k8s/network-policies/`) |
 | Network policies (app-specific) | App team | App IaC repo (extends base policies) |

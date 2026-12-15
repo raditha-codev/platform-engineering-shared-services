@@ -4,7 +4,7 @@
 
 The workshop platform runs on AWS EKS with shared services for ingress, TLS, DNS, monitoring, and GitOps. Application teams deploy their own workloads into dedicated namespaces provisioned by the platform team.
 
-This architecture supports the **monolith-to-microservices decomposition** workflow: the platform defines the standard, and each decomposed service conforms to it via its own Helm chart, Dockerfile, and ArgoCD Application manifest.
+This architecture supports the **monolith-to-microservices decomposition** workflow: the platform defines the standard, and each decomposed service conforms to it via its own Helm chart and Dockerfile, which ArgoCD discovers and syncs automatically via an `ApplicationSet`.
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
@@ -95,20 +95,20 @@ All infrastructure is defined in AWS CDK (TypeScript) under `cdk/`. Every resour
 
 ```
 1. Platform team deploys shared services (this repo)
-   └── cdk deploy + helm install
+   └── cdk deploy + helm install + kubectl apply k8s/argocd/ (AppProject, repo-creds, ApplicationSet)
 
 2. Monolith app exists in app_dotnet-angular-monolith repo
    └── Single deployable .NET 8 + Angular app
 
 3. Developer decomposes a service from the monolith
    └── Uses platform-engineering-shared-services as context
-   └── Creates new service in app_dotnet-angular-monolith-iac
+   └── Commits new service chart under charts/<service>/ in app_dotnet-angular-monolith-iac
 
 4. New service conforms to platform standard:
    ├── Dockerfile → builds image → pushes to ECR
-   ├── Helm chart → deploys to app namespace
+   ├── Helm chart → committed to charts/<service>/ in IaC repo
    ├── ServiceMonitor → scraped by Prometheus
    ├── Ingress → routed by ingress-nginx
    ├── NetworkPolicy → extends default-deny
-   └── ArgoCD Application → GitOps sync from IaC repo
+   └── ArgoCD ApplicationSet → automatically discovers charts/<service>/ and syncs to app namespace
 ```
