@@ -167,17 +167,18 @@ Commit your Helm chart to the IaC repo (`app_dotnet-angular-monolith-iac`) using
 
 ```text
 app_dotnet-angular-monolith-iac/
-├── charts/
-│   └── my-service/              # Each directory under charts/ becomes an ArgoCD Application
+├── charts/                      # (or helm/) Each subdirectory becomes an ArgoCD Application
+│   └── my-service/
 │       ├── Chart.yaml
 │       ├── values.yaml
+│       ├── values-dev.yaml      # Optional per-chart dev overrides (loaded if present)
 │       └── templates/
 └── environments/
     └── dev/
-        └── values.yaml          # Optional environment overrides (loaded if present)
+        └── values.yaml          # Optional shared dev overrides (loaded if present)
 ```
 
-Once pushed to `main`, ArgoCD detects `charts/my-service` automatically and generates an `Application` named `my-service` in the `workshop-apps` project targeting `decomposition-dev` with automated sync (`prune: true`, `selfHeal: true`).
+Once pushed to `main`, ArgoCD detects `charts/my-service` (or `helm/my-service`) automatically and generates an `Application` named `my-service` in the `workshop-apps` project targeting `decomposition-dev` with automated sync (`prune: true`, `selfHeal: true`).
 
 ### 7. Verify
 

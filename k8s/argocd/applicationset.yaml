@@ -1,5 +1,5 @@
-# Automatically discovers Helm charts committed under `charts/*` in the
-# workshop app IaC repo and generates an ArgoCD Application per service.
+# Automatically discovers Helm charts committed under `charts/*` or `helm/*` in
+# the workshop app IaC repo and generates an ArgoCD Application per service.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
@@ -14,6 +14,7 @@ spec:
         revision: main
         directories:
           - path: charts/*
+          - path: helm/*
   template:
     metadata:
       name: '{{.path.basename}}'
@@ -31,6 +32,7 @@ spec:
         helm:
           ignoreMissingValueFiles: true
           valueFiles:
+            - values-dev.yaml
             - ../../environments/dev/values.yaml
       destination:
         server: https://kubernetes.default.svc
